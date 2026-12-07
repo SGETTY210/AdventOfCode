@@ -2,14 +2,14 @@ use std::path::PathBuf;
 use std::{env, fs};
 
 fn check_printer_instruction(instruction: &str, line: &str) -> bool {
-    // Working with str is weird in rust.  This is AI assisted, but reminds me a lot of numpy
-
     //println!(
     //    "Checking instruction: {}   line: {}",
     //    instruction.to_string(),
     //    line
     //);
 
+    // zips (i, l) pairs together from instruction and line and checks that they "soft" match
+    // in that i and l are either the same or wildcard match
     if line
         .chars()
         .zip(instruction.chars().cycle())
@@ -17,6 +17,8 @@ fn check_printer_instruction(instruction: &str, line: &str) -> bool {
     {
         // It matches but with with the wildcard being allowed to change
         // Now need to make sure that the wildcard stayed consistent through the match
+
+        // Get the position of all the wildcards in the instruction
         let inst_wildcards: Vec<usize> = instruction
             .chars()
             .enumerate()
@@ -28,13 +30,16 @@ fn check_printer_instruction(instruction: &str, line: &str) -> bool {
             return true;
         }
 
+        // Check that each wildcard stayed consistent
         for wildcard in inst_wildcards {
+            // For the wildcard get all the indicies that it would match with in line
             let indexes: Vec<usize> = (wildcard..=line.chars().count())
                 .step_by(instruction.chars().count())
                 .collect();
 
             //println!("indexes - {:?}", indexes);
 
+            // Now get those characters from line
             let mut wildcards_chars: Vec<char> = indexes
                 .iter()
                 .filter_map(|&i| line.chars().nth(i))
@@ -42,15 +47,18 @@ fn check_printer_instruction(instruction: &str, line: &str) -> bool {
 
             //println!("wildcards_chars - {:?}", wildcards_chars);
 
+            // Check that the characters are unique or pure wildcard matches
             wildcards_chars.sort_unstable();
             wildcards_chars.dedup();
             wildcards_chars.retain(|&c| c != '?');
 
+            // If the wildcard matched multiple characters in line then this wasn't really a match
             if wildcards_chars.len() > 1 {
                 return false;
             }
         }
 
+        // We didn't find a bad match so it was good after all
         return true;
     }
 
@@ -83,11 +91,15 @@ fn main() {
         .map(|line| line.trim().to_string())
         .collect();
 
-    let mut num_instructions = 0;
+    let mut num_instructions_part1 = 0;
 
-    for line in lines {
-        num_instructions += get_printer_instruction_len(&line);
+    for line in &lines {
+        num_instructions_part1 += get_printer_instruction_len(&line);
     }
 
-    println!("Num Instructions: {}", num_instructions);
+    let combinded = lines.concat();
+    let num_instructions_part2 = get_printer_instruction_len(&combinded);
+
+    println!("Num Instructions 1: {}", num_instructions_part1);
+    println!("Num Instructions 2: {}", num_instructions_part2);
 }
