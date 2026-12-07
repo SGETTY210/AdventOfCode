@@ -1,6 +1,34 @@
 use std::path::PathBuf;
 use std::{env, fs};
 
+// This can be done much more efficiently in a single pass
+// I was missing the magic of enumerate with give the char and the idx
+fn check_printer_instruction_updated(instruction: &str, line: &str) -> bool {
+    // Reformat instruction to either be Some(v) or None which is a wildcard
+    let mut instruction_values: Vec<Option<char>> = instruction
+        .chars()
+        .map(|c| (c != '?').then_some(c))
+        .collect();
+
+    let n = instruction_values.len();
+
+    for (idx, l) in line.chars().enumerate() {
+        if l == '?' {
+            continue;
+        }
+
+        // If its none then bind the value.  If its Some(v) then it needs to match l
+        match instruction_values[idx % n] {
+            None => instruction_values[idx % n] = Some(l),
+            Some(v) if v != l => return false,
+            _ => {}
+        }
+    }
+
+    true
+}
+
+// First pretty inefficient attempt that does give the correct answer
 fn check_printer_instruction(instruction: &str, line: &str) -> bool {
     //println!(
     //    "Checking instruction: {}   line: {}",
@@ -69,7 +97,7 @@ fn get_printer_instruction_len(line: &str) -> usize {
     let len = line.chars().count();
 
     for i in 0..len {
-        if check_printer_instruction(&line[0..i + 1], &line) {
+        if check_printer_instruction_updated(&line[0..i + 1], &line) {
             //println!("Found a match of size {}", i + 1);
             return i + 1;
         }
